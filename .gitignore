@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.sonde_materiel.json
 secrets/*
 !secrets/README.md
 !secrets/*.enc.*
