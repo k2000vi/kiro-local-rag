@@ -45,16 +45,39 @@ if errorlevel 1 (
 )
 
 echo [3/5] Configuration du profil optimal et generation de .env...
-set "OPT_TTY=-it"
+set "OPT_TTY=-i -t"
 if "%INTERACTIF%"=="0" set "OPT_TTY="
 
-docker run --rm %OPT_TTY% ^
+docker rm -f kiro-rag-setup >nul 2>&1
+docker create %OPT_TTY% --name kiro-rag-setup ^
     --add-host=host.docker.internal:host-gateway ^
-    -v "%CD%:/work" ^
     kiro-local-rag-api:latest ^
-    kiro-local-rag setup --sonde /work/.sonde_materiel.json --sortie-env /work/.env %*
+    kiro-local-rag setup --sonde /tmp/sonde.json --env-existant /tmp/env_existant --sortie-env /tmp/env_sortie %* >nul
+if errorlevel 1 (
+    if exist ".sonde_materiel.json" del /f /q ".sonde_materiel.json" >nul 2>&1
+    echo [Erreur] Impossible de preparer le conteneur d'installation.
+    if "%INTERACTIF%"=="1" pause
+    exit /b 1
+)
+
+if exist ".sonde_materiel.json" (
+    docker cp ".sonde_materiel.json" kiro-rag-setup:/tmp/sonde.json >nul
+)
+if exist ".env" (
+    docker cp ".env" kiro-rag-setup:/tmp/env_existant >nul
+)
+
+if "%INTERACTIF%"=="1" (
+    docker start -a -i kiro-rag-setup
+) else (
+    docker start -a kiro-rag-setup
+)
 set "CODE_SETUP=%ERRORLEVEL%"
 
+if "%CODE_SETUP%"=="0" (
+    docker cp kiro-rag-setup:/tmp/env_sortie ".env" >nul
+)
+docker rm -f kiro-rag-setup >nul 2>&1
 if exist ".sonde_materiel.json" del /f /q ".sonde_materiel.json" >nul 2>&1
 
 if not "%CODE_SETUP%"=="0" (
@@ -82,6 +105,11 @@ if errorlevel 1 (
     exit /b 1
 )
 
+if exist "donnees" (
+    docker compose exec -T -u 0 rag-api sh -c "rm -rf /app/donnees/* /app/donnees/.[!.]* /app/donnees/..?* 2>/dev/null || true"
+    docker compose cp "donnees/." rag-api:/app/donnees >nul
+    docker compose exec -T -u 0 rag-api chown -R appuser:appuser /app/donnees
+)
 docker compose exec -T rag-api kiro-local-rag indexer
 if errorlevel 1 (
     echo [Avertissement] L'indexation a signale une erreur (verifiez les messages ci-dessus).

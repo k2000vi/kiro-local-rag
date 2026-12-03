@@ -152,6 +152,7 @@ def _afficher_recommandation(reco: RecommandationInstallation) -> None:
 def executer_assistant_setup(
     fichier_sonde: str | None = None,
     fichier_env: str = ".env",
+    fichier_env_existant: str | None = None,
     non_interactif: bool = False,
     fonction_input: Callable[[str], str] = input,
     fonction_test_ollama: Callable[[], tuple[bool, list[str]]] | None = None,
@@ -247,7 +248,8 @@ def executer_assistant_setup(
             return 2
 
     chemin_env = Path(fichier_env)
-    mdp_existant = lire_mot_de_passe_existant(chemin_env)
+    chemin_source_mdp = Path(fichier_env_existant) if fichier_env_existant else chemin_env
+    mdp_existant = lire_mot_de_passe_existant(chemin_source_mdp)
     mot_de_passe = mdp_existant or generer_mot_de_passe_aleatoire()
     contenu_env = generer_contenu_env(
         recommandation=reco,

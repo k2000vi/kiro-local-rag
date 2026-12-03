@@ -227,6 +227,7 @@ def _cmd_setup(args: argparse.Namespace) -> int:
     return executer_assistant_setup(
         fichier_sonde=args.sonde,
         fichier_env=args.sortie_env,
+        fichier_env_existant=args.env_existant,
         non_interactif=args.non_interactif,
     )
 
@@ -284,6 +285,11 @@ def construire_parseur() -> argparse.ArgumentParser:
     )
     p_setup.add_argument("--sonde", default=None, help="Chemin vers le JSON matériel de l'hôte.")
     p_setup.add_argument("--sortie-env", default=".env", help="Chemin du fichier .env à écrire.")
+    p_setup.add_argument(
+        "--env-existant",
+        default=None,
+        help="Chemin d'un fichier .env existant pour conserver le mot de passe PostgreSQL.",
+    )
     p_setup.add_argument(
         "--non-interactif",
         action="store_true",

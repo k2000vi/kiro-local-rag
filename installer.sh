@@ -21,6 +21,7 @@ fi
 FICHIER_SONDE="$RACINE/.sonde_materiel.json"
 nettoyer() {
   rm -f "$FICHIER_SONDE"
+  docker rm -f kiro-rag-setup >/dev/null 2>&1 || true
 }
 trap nettoyer EXIT
 
@@ -31,41 +32,44 @@ echo "[2/5] Construction de l'image kiro-local-rag-api..."
 docker build -f Dockerfile.rag-api -t kiro-local-rag-api:latest .
 
 echo "[3/5] Configuration du profil optimal et génération de .env..."
-OS_COURANT="$(uname -s 2>/dev/null || echo Linux)"
 OPT_TTY=""
+START_FLAGS="-a"
 if [ -t 0 ] && [ -t 1 ]; then
-  OPT_TTY="-it"
+  OPT_TTY="-i -t"
+  START_FLAGS="-a -i"
+fi
+
+docker rm -f kiro-rag-setup >/dev/null 2>&1 || true
+# shellcheck disable=SC2086
+docker create $OPT_TTY --name kiro-rag-setup \
+  --user "$(id -u):$(id -g)" \
+  --add-host=host.docker.internal:host-gateway \
+  kiro-local-rag-api:latest \
+  kiro-local-rag setup --sonde /tmp/sonde.json --env-existant /tmp/env_existant --sortie-env /tmp/env_sortie "$@" >/dev/null
+
+if [ -f "$FICHIER_SONDE" ]; then
+  docker cp "$FICHIER_SONDE" kiro-rag-setup:/tmp/sonde.json >/dev/null
+fi
+if [ -f "$RACINE/.env" ]; then
+  docker cp "$RACINE/.env" kiro-rag-setup:/tmp/env_existant >/dev/null
 fi
 
 set +e
-if [ "$OS_COURANT" = "Linux" ]; then
-  # Préserve le propriétaire hôte du fichier .env sous Linux
-  # shellcheck disable=SC2086
-  docker run --rm $OPT_TTY \
-    --user "$(id -u):$(id -g)" \
-    --add-host=host.docker.internal:host-gateway \
-    -v "$RACINE:/work" \
-    kiro-local-rag-api:latest \
-    kiro-local-rag setup --sonde /work/.sonde_materiel.json --sortie-env /work/.env "$@"
-else
-  # shellcheck disable=SC2086
-  docker run --rm $OPT_TTY \
-    --add-host=host.docker.internal:host-gateway \
-    -v "$RACINE:/work" \
-    kiro-local-rag-api:latest \
-    kiro-local-rag setup --sonde /work/.sonde_materiel.json --sortie-env /work/.env "$@"
-fi
+# shellcheck disable=SC2086
+docker start $START_FLAGS kiro-rag-setup
 CODE_SETUP="$?"
 set -e
+
+if [ "$CODE_SETUP" -eq 0 ]; then
+  docker cp kiro-rag-setup:/tmp/env_sortie "$RACINE/.env" >/dev/null
+  chmod 600 "$RACINE/.env" 2>/dev/null || true
+fi
+docker rm -f kiro-rag-setup >/dev/null 2>&1 || true
 
 if [ "$CODE_SETUP" -ne 0 ]; then
   echo ""
   echo "Installation interrompue avant le démarrage des services."
   exit "$CODE_SETUP"
-fi
-
-if [ -f "$RACINE/.env" ]; then
-  chmod 600 "$RACINE/.env" 2>/dev/null || true
 fi
 
 echo ""
@@ -75,6 +79,11 @@ docker compose up -d --build --wait --remove-orphans
 echo ""
 echo "[5/5] Téléchargement des modèles manquants et indexation initiale..."
 docker compose exec -T rag-api kiro-local-rag pull-modeles
+if [ -d "$RACINE/donnees" ]; then
+  docker compose exec -T -u 0 rag-api sh -c 'rm -rf /app/donnees/* /app/donnees/.[!.]* /app/donnees/..?* 2>/dev/null || true'
+  docker compose cp "$RACINE/donnees/." rag-api:/app/donnees >/dev/null
+  docker compose exec -T -u 0 rag-api chown -R appuser:appuser /app/donnees
+fi
 docker compose exec -T rag-api kiro-local-rag indexer
 
 echo ""

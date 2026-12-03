@@ -89,7 +89,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./donnees:/app/donnees:ro
+      - rag_donnees:/app/donnees
     networks:
       - kiro-rag-net
     mem_limit: "${RAG_API_MEM_LIMIT:-1g}"
@@ -132,4 +132,6 @@ volumes:
   ollama_data:
     driver: local
   rag_pgdata:
+    driver: local
+  rag_donnees:
     driver: local

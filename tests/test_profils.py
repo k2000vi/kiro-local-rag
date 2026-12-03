@@ -206,7 +206,7 @@ def test_assistant_setup_non_interactif_et_conservation_mot_de_passe(tmp_path: P
     mdp_initial = lire_mot_de_passe_existant(env_cible)
     assert mdp_initial is not None and len(mdp_initial) >= 24
 
-    # Relance : le mot de passe PostgreSQL existant est préservé
+    # Relance : le mot de passe PostgreSQL existant est préservé (même fichier et fichier distinct)
     code2 = executer_assistant_setup(
         fichier_sonde=str(sonde),
         fichier_env=str(env_cible),
@@ -215,6 +215,17 @@ def test_assistant_setup_non_interactif_et_conservation_mot_de_passe(tmp_path: P
     )
     assert code2 == 0
     assert lire_mot_de_passe_existant(env_cible) == mdp_initial
+
+    env_sortie = tmp_path / ".env.sortie"
+    code3 = executer_assistant_setup(
+        fichier_sonde=str(sonde),
+        fichier_env=str(env_sortie),
+        fichier_env_existant=str(env_cible),
+        non_interactif=True,
+        fonction_test_ollama=lambda: (False, []),
+    )
+    assert code3 == 0
+    assert lire_mot_de_passe_existant(env_sortie) == mdp_initial
 
 
 def test_assistant_setup_ollama_natif_bloque_choix_aide(tmp_path: Path) -> None:
