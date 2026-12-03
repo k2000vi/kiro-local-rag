@@ -1,0 +1,29 @@
+# Exclusions du contexte de build Docker
+.git/
+.gitignore
+.env
+.env.*
+secrets/
+*.key
+*.pem
+*.p12
+
+# Environnements Python et caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Éditeurs, système, tests, documentation et corpus locaux
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+donnees/
+docs/
+tests/

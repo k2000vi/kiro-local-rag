@@ -1,0 +1,4 @@
+FROM pgvector/pgvector:pg16
+
+# Copie directe du script d'initialisation dans l'image pour éviter les aléas de bind-mount Windows/WSL2
+COPY sql/01_init_rag.sql /docker-entrypoint-initdb.d/01_init_rag.sql

@@ -1,0 +1,135 @@
+# Socle commun aux profils Ollama intégrés dans Docker.
+# Aucun port hôte n'est publié sur 11434 afin de ne jamais entrer en conflit
+# avec un serveur Ollama natif ou le slot Ollama de Kiro v4.0.
+x-ollama-commun: &ollama-commun
+  image: ollama/ollama:latest
+  restart: unless-stopped
+  volumes:
+    - ollama_data:/root/.ollama
+  networks:
+    kiro-rag-net:
+      aliases:
+        - ollama
+  mem_limit: "${OLLAMA_MEM_LIMIT:-8g}"
+  cpus: "${OLLAMA_CPUS:-4.0}"
+  environment:
+    TZ: "${TZ:-Europe/Paris}"
+    OLLAMA_HOST: "0.0.0.0:11434"
+    OLLAMA_CONTEXT_LENGTH: "${OLLAMA_CONTEXT_LENGTH:-4096}"
+    OLLAMA_NUM_PARALLEL: "1"
+    OLLAMA_MAX_LOADED_MODELS: "${OLLAMA_MAX_LOADED_MODELS:-2}"
+    OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-5m}"
+    OLLAMA_FLASH_ATTENTION: "1"
+    OLLAMA_KV_CACHE_TYPE: "${OLLAMA_KV_CACHE_TYPE:-q8_0}"
+    OLLAMA_NO_CLOUD: "1"
+  healthcheck:
+    test: ["CMD", "ollama", "list"]
+    interval: 20s
+    timeout: 5s
+    retries: 5
+    start_period: 10s
+
+services:
+  ollama-cpu:
+    <<: *ollama-commun
+    container_name: kiro-rag-ollama-cpu
+    profiles: ["ollama-cpu"]
+
+  ollama-gpu:
+    <<: *ollama-commun
+    container_name: kiro-rag-ollama-gpu
+    profiles: ["ollama-gpu"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  rag-db:
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-db
+    image: kiro-local-rag-db:latest
+    container_name: kiro-rag-db
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${RAG_PG_PORT:-5433}:5432"
+    volumes:
+      - rag_pgdata:/var/lib/postgresql/data
+    networks:
+      - kiro-rag-net
+    mem_limit: "${RAG_PG_MEM_LIMIT:-2g}"
+    cpus: "${RAG_PG_CPUS:-2.0}"
+    environment:
+      TZ: "${TZ:-Europe/Paris}"
+      POSTGRES_DB: "${RAG_PG_DB:-rag_local}"
+      POSTGRES_USER: "${RAG_PG_USER:-rag_user}"
+      POSTGRES_PASSWORD: "${RAG_PG_PASSWORD:?Exécutez installer.bat ou installer.sh pour générer .env avec un mot de passe PostgreSQL aléatoire}"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  rag-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.rag-api
+    image: kiro-local-rag-api:latest
+    container_name: kiro-rag-api
+    restart: unless-stopped
+    depends_on:
+      rag-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${RAG_API_PORT:-11435}:11435"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./donnees:/app/donnees:ro
+    networks:
+      - kiro-rag-net
+    mem_limit: "${RAG_API_MEM_LIMIT:-1g}"
+    cpus: "${RAG_API_CPUS:-1.0}"
+    environment:
+      TZ: "${TZ:-Europe/Paris}"
+      OLLAMA_BASE_URL: "${OLLAMA_BASE_URL:-http://ollama:11434}"
+      OLLAMA_NUM_THREAD: "${OLLAMA_NUM_THREAD:-0}"
+      OLLAMA_CONTEXT_LENGTH: "${OLLAMA_CONTEXT_LENGTH:-4096}"
+      OLLAMA_KEEP_ALIVE: "${OLLAMA_KEEP_ALIVE:-5m}"
+      RAG_PG_HOST: "rag-db"
+      RAG_PG_PORT: "5432"
+      RAG_PG_DB: "${RAG_PG_DB:-rag_local}"
+      RAG_PG_USER: "${RAG_PG_USER:-rag_user}"
+      RAG_PG_PASSWORD: "${RAG_PG_PASSWORD:?Exécutez installer.bat ou installer.sh pour générer .env avec un mot de passe PostgreSQL aléatoire}"
+      RAG_MODEL_EMBED: "${RAG_MODEL_EMBED:-bge-m3}"
+      RAG_MODEL_GEN: "${RAG_MODEL_GEN:-qwen3:4b}"
+      RAG_MODEL_RERANK: "${RAG_MODEL_RERANK:-qwen3:1.7b}"
+      RAG_ENABLE_RERANK: "${RAG_ENABLE_RERANK:-false}"
+      RAG_RERANK_CANDIDATES: "${RAG_RERANK_CANDIDATES:-6}"
+      RAG_TOP_K: "${RAG_TOP_K:-3}"
+      RAG_CHUNK_SIZE: "${RAG_CHUNK_SIZE:-1500}"
+      RAG_CHUNK_OVERLAP: "${RAG_CHUNK_OVERLAP:-200}"
+      RAG_HTTP_TIMEOUT: "${RAG_HTTP_TIMEOUT:-300}"
+      RAG_DATA_DIR: "/app/donnees"
+      RAG_API_HOST: "0.0.0.0"
+      RAG_API_PORT: "11435"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11435/health', timeout=3)"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  kiro-rag-net:
+    driver: bridge
+
+volumes:
+  ollama_data:
+    driver: local
+  rag_pgdata:
+    driver: local
