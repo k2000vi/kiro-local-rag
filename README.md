@@ -20,6 +20,8 @@ Il indexe vos documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgve
 
 ## Démarrage en 3 étapes
 
+Première utilisation de Docker ou besoin d'un accompagnement écran par écran ? Suivez le [tutoriel complet pas à pas](./docs/tutoriel-debutant.md).
+
 ### 1. Récupérer le projet
 
 Téléchargez l'archive depuis GitHub (`Code` puis `Download ZIP`) et décompressez-la, ou clonez le dépôt si vous avez Git :
@@ -117,6 +119,7 @@ docker compose up -d
 
 ## Documentation complémentaire
 
+- [Tutoriel complet (de zéro à l'utilisation quotidienne)](./docs/tutoriel-debutant.md)
 - [Guide de branchement Kiro v4.0](./docs/guide-kiro-v4.md)
 - [Guide de dépannage (Ollama natif, WSL2, latence, PDF)](./docs/depannage.md)
 - [Organisation du dossier donnees/](./donnees/README.md)
