@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
+from urllib.parse import quote
 
 from kiro_local_rag.config import ParametresRAG
 from kiro_local_rag.db import ExtraitTrouve, ouvrir_connexion, rechercher_hybride
@@ -139,7 +140,27 @@ def construire_contexte_prompt(question: str, extraits: list[ExtraitTrouve]) -> 
     return f"Extraits disponibles :\n\n{contexte}\n\nQuestion : {question}"
 
 
-def formater_pied_sources(extraits: list[ExtraitTrouve]) -> str:
+def construire_url_source(extrait: ExtraitTrouve, url_base: str) -> str:
+    """Construit l'URL locale cliquable d'une source (avec ancre `#L<ligne>` ou `#page=<p>`)."""
+    base = url_base.rstrip("/")
+    corpus_encode = quote(extrait.nom_corpus.strip("/"), safe="")
+    segments = [quote(partie, safe="") for partie in extrait.source.split("/") if partie]
+    chemin_encode = "/".join(segments)
+    url = f"{base}/sources/{corpus_encode}/{chemin_encode}"
+
+    page = extrait.metadonnees.get("page")
+    ligne = extrait.metadonnees.get("ligne_debut")
+    if page:
+        return f"{url}#page={page}"
+    if ligne:
+        return f"{url}#L{ligne}"
+    return url
+
+
+def formater_pied_sources(
+    extraits: list[ExtraitTrouve],
+    url_base_sources: str | None = None,
+) -> str:
     """Formate la liste Markdown des sources consultées en fin de réponse."""
     if not extraits:
         return ""
@@ -150,7 +171,12 @@ def formater_pied_sources(extraits: list[ExtraitTrouve]) -> str:
     for ext in extraits:
         section = str(ext.metadonnees.get("section", "Introduction"))
         ref = _reference_source(ext, inclure_corpus=multi_corpus)
-        lignes.append(f"- `{ref}` (*{section}*)")
+        if url_base_sources and ext.nom_corpus and ext.source:
+            url = construire_url_source(ext, url_base_sources)
+            ref_lien = ref.replace("[", "\\[").replace("]", "\\]")
+            lignes.append(f"- [{ref_lien}]({url}) (*{section}*)")
+        else:
+            lignes.append(f"- `{ref}` (*{section}*)")
     return "\n".join(lignes)
 
 

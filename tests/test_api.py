@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -168,7 +169,25 @@ def test_chat_completions_synchrone_temperature_null_et_multimodal(
     contenu = r.json()["choices"][0]["message"]["content"]
     assert "Voici la réponse sourcée." in contenu
     assert "**Sources consultées :**" in contenu
-    assert "`guide.md:5`" in contenu
+    assert "[guide.md:5](http://testserver/sources/exemple_demarrage/guide.md#L5)" in contenu
+
+    # Un header Host externe forgé ne doit jamais injecter d'URL non locale dans les citations
+    r_host_externe = client.post(
+        "/v1/chat/completions",
+        headers={"Host": "evil.example.com"},
+        json={
+            "model": "rag:exemple_demarrage",
+            "stream": False,
+            "messages": [{"role": "user", "content": "Test host"}],
+        },
+    )
+    assert r_host_externe.status_code == 200
+    contenu_securise = r_host_externe.json()["choices"][0]["message"]["content"]
+    assert "evil.example.com" not in contenu_securise
+    assert (
+        "[guide.md:5](http://127.0.0.1:11435/sources/exemple_demarrage/guide.md#L5)"
+        in contenu_securise
+    )
 
 
 def test_chat_completions_refuse_messages_sans_user() -> None:
@@ -231,6 +250,7 @@ def test_chat_completions_streaming_sse_usage_et_sources(
     texte_complet = "".join(ev["choices"][0]["delta"].get("content", "") for ev in evenements)
     assert "Réponse streamée." in texte_complet
     assert "**Sources consultées :**" in texte_complet
+    assert "[guide.md:5](http://testserver/sources/exemple_demarrage/guide.md#L5)" in texte_complet
 
     dernier = evenements[-1]
     assert dernier["choices"][0]["finish_reason"] == "stop"
@@ -359,3 +379,48 @@ def test_cli_pull_modeles_deduplique_et_validation_env(
     )
     assert mod_cli.main(["statut"]) == 1
     assert "Configuration .env invalide" in capsys.readouterr().err
+
+
+def test_consulter_source_html_brut_pdf_et_securite(tmp_path: Path) -> None:
+    dossier_corpus = tmp_path / "demo" / "sous_dossier"
+    dossier_corpus.mkdir(parents=True)
+    (dossier_corpus / "note.md").write_text(
+        "# Titre\nLigne 2\n<script>alert(1)</script>\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "demo" / "manuel.pdf").write_bytes(b"%PDF-1.4\n%test\n")
+    (tmp_path / "demo" / "secret.py").write_text("SECRET = 'x'\n", encoding="utf-8")
+    (tmp_path / ".env").write_text("RAG_PG_PASSWORD=secret\n", encoding="utf-8")
+
+    cfg = ParametresRAG(_env_file=None, RAG_PG_PASSWORD="pwd", RAG_DATA_DIR=str(tmp_path))
+    client = TestClient(creer_application(cfg))
+
+    # Consultation HTML d'un .md : lignes numérotées + échappement anti-XSS + CSP stricte
+    r_html = client.get("/sources/demo/sous_dossier/note.md")
+    assert r_html.status_code == 200
+    assert r_html.headers["content-type"].startswith("text/html")
+    assert r_html.headers["x-content-type-options"] == "nosniff"
+    assert "default-src 'none'" in r_html.headers["content-security-policy"]
+    assert '<tr id="L1">' in r_html.text
+    assert '<tr id="L3">' in r_html.text
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in r_html.text
+    assert "<script>alert(1)</script>" not in r_html.text
+
+    # Consultation texte brut (?brut=1)
+    r_brut = client.get("/sources/demo/sous_dossier/note.md?brut=1")
+    assert r_brut.status_code == 200
+    assert r_brut.headers["content-type"].startswith("text/plain")
+    assert "# Titre\nLigne 2" in r_brut.text
+
+    # Consultation PDF inline
+    r_pdf = client.get("/sources/demo/manuel.pdf")
+    assert r_pdf.status_code == 200
+    assert r_pdf.headers["content-type"] == "application/pdf"
+    assert "inline" in r_pdf.headers.get("content-disposition", "")
+    assert r_pdf.content.startswith(b"%PDF-1.4")
+
+    # Protections anti path-traversal, fichiers cachés, extensions interdites et 404
+    assert client.get("/sources/demo/%2e%2e/.env").status_code == 400
+    assert client.get("/sources/%2e%2e/.env").status_code == 400
+    assert client.get("/sources/demo/secret.py").status_code == 400
+    assert client.get("/sources/demo/inexistant.md").status_code == 404

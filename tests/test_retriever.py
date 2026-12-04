@@ -9,6 +9,7 @@ from kiro_local_rag.db import ExtraitTrouve
 from kiro_local_rag.ollama_client import ErreurRerankerOllama
 from kiro_local_rag.retriever import (
     construire_contexte_prompt,
+    construire_url_source,
     formater_pied_sources,
     rechercher_extraits,
 )
@@ -49,6 +50,29 @@ def test_formatage_sources_pdf_et_markdown_multi_corpus() -> None:
     pied = formater_pied_sources(extraits)
     assert "`corpus_a/guide.md:12` (*Démarrage*)" in pied
     assert "`corpus_b/manuel.pdf (p. 4)` (*Page 4*)" in pied
+
+    pied_liens = formater_pied_sources(extraits, url_base_sources="http://127.0.0.1:11435/")
+    assert (
+        "[corpus_a/guide.md:12](http://127.0.0.1:11435/sources/corpus_a/guide.md#L12)" in pied_liens
+    )
+    assert (
+        "[corpus_b/manuel.pdf (p. 4)](http://127.0.0.1:11435/sources/corpus_b/manuel.pdf#page=4)"
+        in pied_liens
+    )
+
+
+def test_construire_url_source_encode_espaces_accents_et_sous_dossiers() -> None:
+    ext = _extrait(
+        "notes_équipe",
+        "sous dossier/procédure v2.md",
+        "markdown",
+        {"section": "Installation", "ligne_debut": 8},
+    )
+    url = construire_url_source(ext, "http://127.0.0.1:11435")
+    assert (
+        url
+        == "http://127.0.0.1:11435/sources/notes_%C3%A9quipe/sous%20dossier/proc%C3%A9dure%20v2.md#L8"
+    )
 
 
 def test_construire_contexte_echappe_attributs_xml() -> None:

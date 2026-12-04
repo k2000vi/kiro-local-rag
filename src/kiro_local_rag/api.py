@@ -7,15 +7,17 @@ connecteur LM Studio sans modifier Kiro ni toucher au port Ollama `11434`.
 
 from __future__ import annotations
 
+import html
 import json
 import time
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from kiro_local_rag import __version__
@@ -26,11 +28,14 @@ from kiro_local_rag.db import (
     ouvrir_connexion,
     verifier_sante_base,
 )
+from kiro_local_rag.extracteurs import EXTENSIONS_SUPPORTEES
+from kiro_local_rag.ingest import DOSSIERS_IGNORES
 from kiro_local_rag.ollama_client import ClientOllama, ErreurOllama
 from kiro_local_rag.retriever import formater_pied_sources, poser_question, poser_question_stream
 
 PREFIXE_MODELE_RAG = "rag:"
 MARQUEUR_SOURCES = "\n\n---\n**Sources consultées :**"
+HOTES_LOCAUX_AUTORISES = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
 
 
 class MessageOpenAI(BaseModel):
@@ -137,6 +142,116 @@ def lister_ids_modeles_rag(parametres: ParametresRAG) -> list[str]:
     return ids
 
 
+def resoudre_url_base_locale(requete: Request, port_defaut: int) -> str:
+    """Retourne l'URL de base locale validée pour forger les liens vers `/sources/...`."""
+    url = requete.base_url
+    schema = (url.scheme or "").lower()
+    hote = (url.hostname or "").lower()
+    if schema in {"http", "https"} and hote in HOTES_LOCAUX_AUTORISES:
+        hote_formate = f"[{hote}]" if ":" in hote else hote
+        port = f":{url.port}" if url.port is not None else ""
+        return f"{schema}://{hote_formate}{port}"
+    return f"http://127.0.0.1:{port_defaut}"
+
+
+def resoudre_fichier_source(
+    racine_donnees: Path,
+    nom_corpus: str,
+    chemin_relatif: str,
+) -> Path:
+    """Valide et résout un fichier source à l'intérieur de `donnees/<corpus>/`."""
+    corpus_propre = nom_corpus.strip()
+    if (
+        not corpus_propre
+        or corpus_propre in {".", ".."}
+        or corpus_propre.startswith(".")
+        or corpus_propre in DOSSIERS_IGNORES
+        or "/" in corpus_propre
+        or "\\" in corpus_propre
+        or "\x00" in corpus_propre
+    ):
+        raise ValueError("Nom de corpus invalide.")
+
+    if not chemin_relatif or "\\" in chemin_relatif or "\x00" in chemin_relatif:
+        raise ValueError("Chemin de document invalide.")
+
+    segments = [partie for partie in chemin_relatif.split("/") if partie != ""]
+    if not segments:
+        raise ValueError("Chemin de document vide.")
+    for partie in segments:
+        if partie in {".", ".."} or partie.startswith(".") or partie in DOSSIERS_IGNORES:
+            raise ValueError("Accès refusé en dehors du corpus autorisé.")
+
+    racine_resolue = racine_donnees.resolve()
+    dossier_corpus = (racine_resolue / corpus_propre).resolve()
+    if not dossier_corpus.is_relative_to(racine_resolue) or dossier_corpus == racine_resolue:
+        raise ValueError("Accès refusé en dehors du dossier de données.")
+
+    cible = (dossier_corpus / Path(*segments)).resolve()
+    if not cible.is_relative_to(dossier_corpus):
+        raise ValueError("Accès refusé en dehors du corpus demandé.")
+
+    if cible.suffix.lower() not in EXTENSIONS_SUPPORTEES:
+        raise ValueError("Format de fichier non autorisé en consultation.")
+
+    if not cible.is_file():
+        raise FileNotFoundError("Document source introuvable.")
+
+    return cible
+
+
+def rendre_source_texte_html(nom_corpus: str, chemin_relatif: str, contenu: str) -> str:
+    """Rend une page HTML locale numérotée ligne par ligne avec surlignage sur `#L<n>`."""
+    titre_html = html.escape(f"{nom_corpus}/{chemin_relatif}", quote=True)
+    lignes = contenu.splitlines() or [""]
+    rangees = [
+        (
+            f'<tr id="L{num}">'
+            f'<td class="num"><a href="#L{num}">{num}</a></td>'
+            f'<td class="code">{html.escape(texte, quote=False)}</td>'
+            "</tr>"
+        )
+        for num, texte in enumerate(lignes, start=1)
+    ]
+    corps_table = "\n".join(rangees)
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="fr">\n'
+        "<head>\n"
+        '<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+        f"<title>{titre_html} - kiro-local-rag</title>\n"
+        "<style>\n"
+        ":root { color-scheme: light dark; }\n"
+        "body { margin: 0; font-family: system-ui, -apple-system, sans-serif; "
+        "line-height: 1.5; background: Canvas; color: CanvasText; }\n"
+        "header { position: sticky; top: 0; display: flex; justify-content: space-between; "
+        "align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; "
+        "border-bottom: 1px solid rgba(128,128,128,0.28); background: Canvas; }\n"
+        "header h1 { margin: 0; font-size: 0.95rem; font-weight: 600; word-break: break-all; }\n"
+        "header a { font-size: 0.85rem; color: LinkText; text-decoration: none; "
+        "white-space: nowrap; }\n"
+        "header a:hover { text-decoration: underline; }\n"
+        "main { padding: 0.75rem 0 2rem; overflow-x: auto; }\n"
+        "table { width: 100%; border-collapse: collapse; "
+        "font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9rem; }\n"
+        "tr { scroll-margin-top: 4rem; }\n"
+        "tr:target { background: rgba(245, 158, 11, 0.28); }\n"
+        "td.num { width: 3.5rem; padding: 0.05rem 0.75rem; text-align: right; "
+        "user-select: none; opacity: 0.6; vertical-align: top; }\n"
+        "td.num a { color: inherit; text-decoration: none; }\n"
+        "td.code { padding: 0.05rem 1rem 0.05rem 0.5rem; white-space: pre-wrap; "
+        "word-break: break-word; }\n"
+        "</style>\n"
+        "</head>\n"
+        "<body>\n"
+        f'<header><h1>{titre_html}</h1><a href="?brut=1">Texte brut</a></header>\n'
+        f"<main><table><tbody>\n{corps_table}\n</tbody></table></main>\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
 def _creer_client_ollama(cfg: ParametresRAG) -> ClientOllama:
     """Construit un `ClientOllama` aligné sur la configuration active."""
     return ClientOllama(
@@ -241,8 +356,59 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
         """Acquitte proprement la demande de déchargement envoyée par Kiro v4.0."""
         return {"ok": True}
 
+    @app.get("/sources/{nom_corpus}/{chemin_relatif:path}", response_model=None)
+    def consulter_source(
+        nom_corpus: str,
+        chemin_relatif: str,
+        brut: bool = False,
+    ) -> FileResponse | HTMLResponse | PlainTextResponse:
+        """Ouvre un document source local (.md, .txt, .pdf) depuis un lien de citation Kiro."""
+        try:
+            cible = resoudre_fichier_source(Path(cfg.dossier_donnees), nom_corpus, chemin_relatif)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except FileNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+        entetes_base = {
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "no-store",
+        }
+        if cible.suffix.lower() == ".pdf":
+            return FileResponse(
+                path=cible,
+                filename=cible.name,
+                media_type="application/pdf",
+                content_disposition_type="inline",
+                headers=entetes_base,
+            )
+
+        contenu = (
+            cible.read_bytes()
+            .decode("utf-8-sig", errors="replace")
+            .replace("\x00", "")
+            .replace("\r\n", "\n")
+            .replace("\r", "\n")
+        )
+        if brut:
+            return PlainTextResponse(
+                content=contenu,
+                media_type="text/plain; charset=utf-8",
+                headers=entetes_base,
+            )
+
+        page_html = rendre_source_texte_html(nom_corpus, chemin_relatif, contenu)
+        return HTMLResponse(
+            content=page_html,
+            headers={
+                **entetes_base,
+                "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+            },
+        )
+
     @app.post("/v1/chat/completions")
-    def chat_completions(requete: RequeteChatCompletions) -> Any:
+    def chat_completions(requete: RequeteChatCompletions, request: Request) -> Any:
+        url_base_sources = resoudre_url_base_locale(request, cfg.rag_api_port)
         max_chars_hist = 600 if cfg.ollama_context_length <= 4096 else 1000
         try:
             question, historique = extraire_question_et_historique(
@@ -278,7 +444,10 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
             except (ErreurBaseRAG, ErreurOllama, ValueError) as exc:
                 raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-            texte_final = resultat.reponse + formater_pied_sources(resultat.extraits)
+            texte_final = resultat.reponse + formater_pied_sources(
+                resultat.extraits,
+                url_base_sources=url_base_sources,
+            )
             return {
                 "id": completion_id,
                 "object": "chat.completion",
@@ -341,7 +510,7 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
                             prompt_tokens = morceau.prompt_tokens
                             completion_tokens = morceau.completion_tokens
 
-                    pied = formater_pied_sources(extraits)
+                    pied = formater_pied_sources(extraits, url_base_sources=url_base_sources)
                     if pied:
                         yield _formater_chunk(contenu=pied)
 

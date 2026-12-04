@@ -38,6 +38,7 @@ Endpoints pris en charge pour Kiro v4.0 :
 - `GET /api/v0/models` : renvoie la taille de contexte du profil actif (`4096` ou `8192`) pour la jauge de contexte de Kiro.
 - `GET /api/v1/models` et `POST /api/v1/models/unload` : déclare les capacités et acquitte le déchargement de modèle.
 - `POST /v1/chat/completions` : streaming SSE avec comptage de tokens (`usage`) et prise en charge des champs envoyés par Kiro (`temperature: null`, contenu multimodal).
+- `GET /sources/<corpus>/<chemin>` : ouvre directement un document source cité dans Kiro (vue numérotée avec surlignage de la ligne `#L<n>` pour `.md`/`.txt`, ouverture inline à la page `#page=<n>` pour `.pdf`).
 
 ## 3. Tester la connexion
 
