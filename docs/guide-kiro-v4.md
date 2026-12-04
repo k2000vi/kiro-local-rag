@@ -48,10 +48,23 @@ Endpoints pris en charge pour Kiro v4.0 :
    - "Quels sont les poids utilisés dans la fusion RRF et quel profil matériel convient à un PC avec 16 Go de RAM sans GPU ?"
 3. Vérifiez que la réponse s'affiche en streaming et se termine par le bloc `Sources consultées` (`01_demarrage_rapide.md:5`, `manuel.pdf (p. 4)`).
 
-## 4. Ajouter vos corpus
+## 4. Importer les prompts RAG dans Kiro v4.0
+
+Le dossier `prompts-kiro/` fournit quatre fichiers JSON compatibles avec le gestionnaire de prompts de Kiro v4.0 :
+
+- `prompt-rag-test-demarrage.json` : vérifie rapidement la connexion et le sourçage sur `rag:exemple_demarrage`.
+- `prompt-rag-synthese.json` : génère une synthèse structurée à partir d'un corpus en signalant les points absents des sources.
+- `prompt-rag-procedure.json` : extrait une procédure étape par étape avec les commandes ou réglages exacts.
+- `prompt-rag-comparaison.json` : compare deux options sous forme de tableau à partir des documents indexés.
+
+Pour les ajouter dans Kiro v4.0, ouvrez la gestion des prompts, cliquez sur `Importer`, puis sélectionnez les fichiers souhaités dans `prompts-kiro/`.
+
+Note : les consignes anti-hallucination et le format des citations sont gérés côté serveur par `kiro-local-rag`. Il n'est pas nécessaire d'activer un rôle système spécifique dans Kiro.
+
+## 5. Ajouter vos corpus
 
 Créez un sous-dossier par thème dans `donnees/` (par exemple `donnees/procedures/`), copiez vos fichiers `.md`, `.txt` ou `.pdf`, puis lancez `indexer.bat` (Windows) ou `./indexer.sh` (macOS / Linux). Actualisez la liste des modèles dans Kiro : `rag:procedures` apparaît et `rag:tous` inclut les nouveaux documents.
 
-## 5. Conversations multi-tours
+## 6. Conversations multi-tours
 
 Sur les questions de suivi dans une même conversation Kiro, l'API retire les anciens blocs `Sources consultées` de l'historique envoyé au modèle et borne la taille des messages précédents pour ne pas saturer le contexte.

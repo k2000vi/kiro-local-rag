@@ -117,7 +117,7 @@ if exist "donnees" (
 )
 docker compose exec -T rag-api kiro-local-rag indexer
 if errorlevel 1 (
-    echo [Avertissement] L'indexation a signale une erreur (verifiez les messages ci-dessus).
+    echo [Avertissement] L'indexation a signale une erreur ^(verifiez les messages ci-dessus^).
 )
 
 echo.

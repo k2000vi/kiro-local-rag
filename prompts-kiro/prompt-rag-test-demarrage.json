@@ -1,0 +1,5 @@
+{
+  "_minou_prompt": true,
+  "nom": "RAG - Test de démarrage",
+  "contenu": "Quel port utilise l'API RAG pour Kiro v4.0 et pourquoi cela n'entre pas en conflit avec Ollama ?"
+}

@@ -1,0 +1,5 @@
+{
+  "_minou_prompt": true,
+  "nom": "RAG - Synthèse documentaire",
+  "contenu": "Fais une synthèse structurée à partir des documents du corpus sur le sujet suivant : [SUJET].\n\nConsignes :\n- regroupe les points essentiels en liste claire ;\n- appuie-toi uniquement sur les passages retrouvés ;\n- indique explicitement si un point important n'apparaît pas dans les documents."
+}

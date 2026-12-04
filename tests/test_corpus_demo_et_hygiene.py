@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 from kiro_local_rag.chunking import decouper_document
@@ -37,6 +39,7 @@ def test_hygiene_depot_public() -> None:
         RACINE_PROJET / "donnees" / "exemple_demarrage",
         RACINE_PROJET / "docs",
         RACINE_PROJET / "scripts",
+        RACINE_PROJET / "prompts-kiro",
     ]
     fichiers_racine = [
         RACINE_PROJET / "README.md",
@@ -51,7 +54,18 @@ def test_hygiene_depot_public() -> None:
         RACINE_PROJET / "indexer.sh",
         RACINE_PROJET / "donnees" / "README.md",
     ]
-    extensions_texte = {".py", ".md", ".sql", ".sh", ".ps1", ".yml", ".yaml", ".example", ".toml"}
+    extensions_texte = {
+        ".py",
+        ".md",
+        ".sql",
+        ".sh",
+        ".ps1",
+        ".yml",
+        ".yaml",
+        ".example",
+        ".toml",
+        ".json",
+    }
 
     cibles: list[Path] = [f for f in fichiers_racine if f.exists()]
     for dossier in dossiers_verifies:
@@ -83,3 +97,41 @@ def test_env_example_sans_mot_de_passe_en_dur() -> None:
         if ligne.strip().startswith("RAG_PG_PASSWORD=")
     ]
     assert lignes_mdp == ["RAG_PG_PASSWORD="]
+
+
+def test_prompts_kiro_json_valides() -> None:
+    dossier_prompts = RACINE_PROJET / "prompts-kiro"
+    assert dossier_prompts.is_dir()
+
+    fichiers = sorted(dossier_prompts.glob("*.json"))
+    assert len(fichiers) >= 4
+
+    noms_vus: set[str] = set()
+    for fichier in fichiers:
+        octets = fichier.read_bytes()
+        assert not octets.startswith(b"\xef\xbb\xbf"), f"BOM UTF-8 détecté dans {fichier}"
+        donnees = json.loads(octets.decode("utf-8"))
+        assert donnees.get("_minou_prompt") is True, f"Champ _minou_prompt absent dans {fichier}"
+        nom = donnees.get("nom")
+        contenu = donnees.get("contenu")
+        assert isinstance(nom, str) and nom.strip() != ""
+        assert isinstance(contenu, str) and contenu.strip() != ""
+        assert nom not in noms_vus, f"Nom de prompt en doublon : {nom}"
+        noms_vus.add(nom)
+
+
+def test_scripts_bat_sans_parentheses_non_echappees_dans_blocs() -> None:
+    motif_parenthese_brute = re.compile(r"(?<!\^)[()]")
+    for nom_script in ("installer.bat", "indexer.bat"):
+        lignes = (RACINE_PROJET / nom_script).read_text(encoding="utf-8").splitlines()
+        profondeur_bloc = 0
+        for num_ligne, ligne in enumerate(lignes, start=1):
+            propre = ligne.strip()
+            if propre.startswith(")"):
+                profondeur_bloc = max(0, profondeur_bloc - 1)
+            if profondeur_bloc > 0 and propre.lower().startswith("echo "):
+                assert not motif_parenthese_brute.search(propre), (
+                    f"Parenthèse non échappée dans {nom_script}:{num_ligne} -> {propre}"
+                )
+            if propre.endswith("(") and not propre.lower().startswith("rem "):
+                profondeur_bloc += 1

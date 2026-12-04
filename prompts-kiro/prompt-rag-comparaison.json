@@ -1,0 +1,5 @@
+{
+  "_minou_prompt": true,
+  "nom": "RAG - Comparer deux options",
+  "contenu": "Compare [OPTION A] et [OPTION B] en t'appuyant uniquement sur les documents du corpus.\n\nPrésente les différences concrètes sous forme de tableau (critères, avantages, limites ou cas d'usage mentionnés), puis indique les informations éventuellement absentes des sources."
+}

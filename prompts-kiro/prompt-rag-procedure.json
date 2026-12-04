@@ -1,0 +1,5 @@
+{
+  "_minou_prompt": true,
+  "nom": "RAG - Extraire une procédure",
+  "contenu": "À partir des documents disponibles, donne la procédure étape par étape pour : [ACTION OU OBJECTIF].\n\nConsignes :\n- numérote les étapes dans l'ordre exact ;\n- reprends telles quelles les commandes, ports ou réglages présents dans les documents ;\n- signale les prérequis ou limites mentionnés."
+}
