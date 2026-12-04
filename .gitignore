@@ -33,8 +33,9 @@ donnees/*
 *.tmp
 *.log
 
-# Système et éditeurs
+# Système, éditeurs et règles locales d'outillage
 .DS_Store
 Thumbs.db
 .vscode/
 .idea/
+AGENTS.md

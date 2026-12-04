@@ -6,10 +6,10 @@ La qualité des réponses d'un système RAG local dépend autant de la structure
 
 Il est recommandé de créer un sous-dossier par domaine clair dans `donnees/`, avec des noms simples en minuscules sans accents ni espaces (par exemple `donnees/notes_equipe/`, `donnees/procedures_internes/` ou `donnees/veille_tech/`).
 
-Cette séparation offre deux avantages concrets :
+Cela permet :
 
-- des recherches plus précises lorsque vous sélectionnez `rag:procedures_internes` dans Kiro ;
-- la possibilité de croiser plusieurs bases à la demande via `rag:tous`.
+- d'obtenir des réponses plus ciblées en sélectionnant `rag:procedures_internes` dans Kiro ;
+- de croiser plusieurs bases à la demande avec `rag:tous`.
 
 ## Bonnes pratiques pour les fichiers Markdown
 

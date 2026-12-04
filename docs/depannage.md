@@ -1,22 +1,22 @@
-# Dépannage et optimisation
+# Dépannage
 
-En cas de comportement inattendu, commencez toujours par exécuter le diagnostic intégré :
+Pour diagnostiquer un problème, commencez par vérifier l'état des services :
 
 ```bash
 docker compose exec rag-api kiro-local-rag statut
 ```
 
-Cette commande affiche l'état de PostgreSQL, la joignabilité d'Ollama, les modèles disponibles et le nombre de documents et d'extraits indexés par corpus.
+La commande affiche l'état de PostgreSQL, la joignabilité d'Ollama, les modèles disponibles et le nombre de documents et d'extraits par corpus.
 
 ## 1. Ollama natif détecté mais bloqué depuis Docker
 
-Par défaut, Ollama installé directement sur Windows ou Linux écoute uniquement sur `127.0.0.1:11434`. Un conteneur Docker qui tente de le joindre via `host.docker.internal:11434` peut alors recevoir un refus de connexion.
+Par défaut, Ollama installé sur Windows ou Linux écoute uniquement sur `127.0.0.1:11434`. Un conteneur Docker qui tente de le joindre via `host.docker.internal:11434` reçoit alors un refus de connexion.
 
-Vous avez deux solutions :
+Deux options :
 
-- Solution la plus rapide (aucune modification du poste) : lors de l'exécution de `installer.bat` ou `./installer.sh`, choisissez l'option `[1]` pour utiliser Ollama dans Docker. Aucun port `11434` n'est publié sur l'hôte, donc il n'y a aucun conflit.
-- Solution pour réutiliser votre Ollama natif :
-  - Windows / macOS (Ollama Desktop) : ouvrez les réglages d'Ollama, activez `Expose Ollama to the network`, puis redémarrez Ollama.
+- Garder votre poste tel quel : choisissez `[1]` dans `installer.bat` ou `./installer.sh` pour lancer Ollama dans Docker (le port `11434` n'est pas publié sur l'hôte).
+- Autoriser l'accès local à votre Ollama natif :
+  - Windows / macOS (Ollama Desktop) : dans les réglages d'Ollama, activez `Expose Ollama to the network` puis redémarrez Ollama.
   - Windows (PowerShell) : `setx OLLAMA_HOST "0.0.0.0:11434"` puis redémarrez Ollama.
   - macOS (Terminal) : `launchctl setenv OLLAMA_HOST 0.0.0.0:11434` puis redémarrez Ollama.
   - Linux (systemd) : créez `/etc/systemd/system/ollama.service.d/override.conf` avec :
@@ -30,60 +30,54 @@ Relancez ensuite `installer.bat` ou `./installer.sh`.
 
 ## 2. Windows : mémoire Docker / WSL2 trop faible
 
-Sous Windows, Docker Desktop (backend WSL2) limite par défaut la mémoire disponible à la moitié de la RAM du PC. Si vous avez 32 Go de RAM mais que WSL2 plafonne à 8 ou 12 Go, l'assistant bascule automatiquement sur un profil plus léger pour éviter les plantages.
+Sous Windows, Docker Desktop (WSL2) limite par défaut la mémoire à la moitié de la RAM du PC. Si WSL2 plafonne à 8 ou 12 Go sur une machine de 32 Go, l'assistant descend automatiquement de profil pour éviter les plantages.
 
-Pour allouer davantage de mémoire à Docker sous Windows :
+Pour allouer plus de mémoire à Docker :
 
-1. Créez ou modifiez le fichier `%USERPROFILE%\.wslconfig` avec par exemple :
+1. Créez ou modifiez `%USERPROFILE%\.wslconfig` :
    ```ini
    [wsl2]
    memory=20GB
    ```
-2. Dans un terminal PowerShell, exécutez `wsl --shutdown` puis relancez Docker Desktop.
-3. Relancez `installer.bat` pour profiter d'un profil supérieur.
+2. Exécutez `wsl --shutdown` dans PowerShell puis relancez Docker Desktop.
+3. Relancez `installer.bat`.
 
 ## 3. macOS Apple Silicon : réponses lentes dans Docker
 
-Docker sur macOS s'exécute dans une machine virtuelle Linux sans accès au GPU Metal d'Apple. Pour diviser les temps de réponse par 5 à 10 sur Mac M1, M2, M3 ou M4 :
-
-1. Installez Ollama nativement sur macOS.
-2. Démarrez Ollama et relancez `./installer.sh`.
-3. L'assistant détecte automatiquement Ollama Mac natif et active le profil `apple-16` ou `apple-32`.
+Docker sur macOS tourne dans une VM Linux sans accès au GPU Metal. Sur Mac M1 à M4, installez Ollama nativement sur macOS, démarrez-le puis relancez `./installer.sh` : l'assistant passe automatiquement en mode natif (`apple-16` ou `apple-32`).
 
 ## 4. Temps de réponse trop long sur CPU
 
-Si les réponses dépassent 25 à 30 secondes sur un PC sans GPU :
+Si les réponses dépassent 25 à 30 secondes sans GPU :
 
-1. Relancez `installer.bat` ou `./installer.sh`, tapez `p` et sélectionnez `cpu-eco` (`qwen3:1.7b`, contexte `4096`) ou `cpu-equilibre` (`qwen3:4b`).
-2. Vérifiez dans `.env` que `RAG_ENABLE_RERANK=false` (le reranking séquentiel ajoute beaucoup de latence sur CPU).
-3. Vérifiez qu'aucune indexation lourde (`indexer.bat` / `./indexer.sh`) ne tourne en parallèle d'une question dans Kiro.
+1. Relancez `installer.bat` ou `./installer.sh`, tapez `p` et choisissez `cpu-eco` (`qwen3:1.7b`, contexte `4096`) ou `cpu-equilibre` (`qwen3:4b`).
+2. Vérifiez dans `.env` que `RAG_ENABLE_RERANK=false` (le reranking séquentiel rallonge nettement les réponses sur CPU).
+3. Évitez de lancer une grosse indexation en même temps qu'une session Kiro.
 
-## 5. Un fichier PDF est ignoré ou en erreur
+## 5. PDF ignoré ou en erreur
 
-- PDF scanné (image uniquement) : le rapport d'indexation affiche `aucun texte extractible (PDF scanné ?) (ignoré)`. Il faut appliquer un outil d'OCR au fichier avant de le déposer dans `donnees/`.
-- PDF protégé par mot de passe : le fichier est signalé en erreur dans le rapport sans interrompre l'indexation des autres documents.
+- PDF scanné (image uniquement) : l'indexation affiche `aucun texte extractible (PDF scanné ?) (ignoré)`. Passez le document dans un outil d'OCR avant de le déposer dans `donnees/`.
+- PDF protégé par mot de passe : signalé en erreur dans le rapport sans bloquer le reste des fichiers.
 
 ## 6. Conflit de ports locaux (`11435` ou `5433`)
 
-Si un autre logiciel occupe déjà `11435` ou `5433` sur votre poste :
+Si `11435` ou `5433` est déjà utilisé sur le poste :
 
-1. Modifiez `RAG_API_PORT` ou `RAG_PG_PORT` dans `.env`.
-2. Exécutez `docker compose up -d`.
+1. Changez `RAG_API_PORT` ou `RAG_PG_PORT` dans `.env`.
+2. Lancez `docker compose up -d`.
 3. Reportez le nouveau port dans Kiro v4.0 si vous avez changé `RAG_API_PORT`.
 
 ## 7. Windows : Docker Desktop bloqué après mise en veille
 
-`kiro-local-rag` n'utilise aucun bind-mount Windows (les corpus et le schéma SQL sont copiés via Docker dans des volumes nommés afin d'éviter les erreurs de partage de fichiers WSL2).
+`kiro-local-rag` n'utilise pas de bind-mount Windows (le schéma SQL et les documents passent par des volumes nommés). Si Docker Desktop ne répond plus après une mise en veille :
 
-Si toutefois Docker Desktop ne répond plus après une mise en veille prolongée :
-
-1. Fermez Docker Desktop (clic droit sur l'icône dans la barre des tâches puis `Quit Docker Desktop`).
-2. Dans un terminal PowerShell, exécutez `wsl --shutdown`.
-3. Relancez Docker Desktop, attendez qu'il soit prêt, puis relancez `docker compose up -d`.
+1. Fermez Docker Desktop (`Quit Docker Desktop`).
+2. Exécutez `wsl --shutdown` dans PowerShell.
+3. Relancez Docker Desktop puis `docker compose up -d`.
 
 ## 8. Remettre la base vectorielle à zéro
 
-Pour effacer uniquement l'index PostgreSQL sans supprimer les modèles Ollama déjà téléchargés dans Docker (les fichiers dans `donnees/` ne sont jamais modifiés) :
+Pour réinitialiser uniquement PostgreSQL sans effacer les modèles Ollama téléchargés dans Docker (les fichiers de `donnees/` ne sont pas touchés) :
 
 ```bash
 docker compose stop rag-api rag-db
@@ -92,9 +86,9 @@ docker volume rm kiro-local-rag_rag_pgdata
 docker compose up -d --wait
 ```
 
-Relancez ensuite `indexer.bat` ou `./indexer.sh` pour reconstruire l'index.
+Relancez ensuite `indexer.bat` ou `./indexer.sh`.
 
-Pour une suppression complète de tous les volumes Docker (base vectorielle et modèles Ollama Docker inclus) :
+Pour supprimer tous les volumes Docker (base vectorielle et modèles Ollama Docker) :
 
 ```bash
 docker compose down -v

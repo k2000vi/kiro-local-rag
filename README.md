@@ -1,30 +1,30 @@
 # kiro-local-rag
 
-Système RAG hybride 100 % local, conteneurisé et clé en main pour Kiro v4.0.
+RAG hybride local et conteneurisé pour Kiro v4.0.
 
-Il indexe vos documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgvector et expose une API compatible OpenAI sur `http://127.0.0.1:11435`. Cette URL se branche directement dans le connecteur LM Studio de Kiro v4.0, sans modifier Kiro et sans toucher au port Ollama `11434`.
+Le projet indexe des dossiers de documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgvector et expose une API compatible OpenAI sur `http://127.0.0.1:11435`. Cette adresse se configure dans le connecteur LM Studio de Kiro v4.0, sans modifier Kiro et sans occuper le port Ollama `11434`.
 
-## Ce que vous obtenez
+## Fonctionnement
 
-- Zéro dépendance sur le poste hors Docker : pas besoin d'installer Python, `uv` ou `make`.
-- Détection matérielle automatique : l'assistant analyse votre CPU, votre RAM, votre GPU NVIDIA ou votre puce Apple Silicon, repère un serveur Ollama déjà présent sur le PC et calibre les modèles pour garantir un temps de réponse fluide.
-- Recherche hybride RRF en français : combine la recherche vectorielle `bge-m3` (1024 dimensions, index HNSW) et le plein texte français sans accents, avec reranking optionnel sur GPU ou Apple Silicon.
-- Multi-corpus dynamique : chaque dossier `donnees/<nom_corpus>/` devient un modèle `rag:<nom_corpus>` dans Kiro, complété par `rag:tous` pour interroger tous vos corpus à la fois.
-- Idempotence SHA-256 : seuls les fichiers ajoutés ou modifiés sont révectorisés ; les fichiers supprimés sont retirés de la base.
-- Sécurité locale : tous les ports sont limités à `127.0.0.1`, aucun secret n'est présent dans le dépôt et un mot de passe PostgreSQL aléatoire est généré dans `.env` lors de l'installation.
+- Tout tourne dans Docker : pas besoin d'installer Python, `uv` ou `make` sur le poste.
+- Un assistant détecte le matériel (CPU, RAM, GPU NVIDIA ou Apple Silicon) ainsi qu'un éventuel serveur Ollama déjà lancé, puis génère un fichier `.env` adapté avec un mot de passe PostgreSQL aléatoire.
+- La recherche combine vecteurs `bge-m3` (1024 dimensions, index HNSW) et plein texte français sans accents via fusion RRF, avec reranking optionnel sur GPU ou Apple Silicon.
+- Chaque dossier `donnees/<nom_corpus>/` apparaît dans Kiro comme modèle `rag:<nom_corpus>`, avec `rag:tous` pour interroger l'ensemble des corpus.
+- L'indexation est incrémentale (empreinte SHA-256) : seuls les fichiers ajoutés ou modifiés sont traités, et les fichiers supprimés sont retirés de la base.
+- Tous les ports publiés restent limités à `127.0.0.1`.
 
 ## Prérequis
 
 - Docker Desktop (Windows / macOS) ou Docker Engine avec Compose v2 (Linux).
-- Facultatif (recommandé sur Mac Apple Silicon) : un serveur Ollama déjà installé sur le poste. L'assistant le détecte automatiquement pour réutiliser vos modèles et l'accélération Metal ou GPU.
+- Optionnel (recommandé sur Mac Apple Silicon) : Ollama déjà installé sur le poste. L'assistant le détecte automatiquement pour utiliser l'accélération Metal ou GPU et réutiliser vos modèles existants.
 
-## Démarrage en 3 étapes
+## Démarrage rapide
 
-Première utilisation de Docker ou besoin d'un accompagnement écran par écran ? Suivez le [tutoriel complet pas à pas](./docs/tutoriel-debutant.md).
+Pour un guide détaillé étape par étape (installation de Docker, exemples d'écran, usage quotidien), voir [docs/tutoriel-debutant.md](./docs/tutoriel-debutant.md).
 
 ### 1. Récupérer le projet
 
-Téléchargez l'archive depuis GitHub (`Code` puis `Download ZIP`) et décompressez-la, ou clonez le dépôt si vous avez Git :
+Téléchargez l'archive depuis GitHub (`Code` puis `Download ZIP`) et décompressez-la, ou clonez le dépôt :
 
 ```bash
 git clone https://github.com/k2000vi/kiro-local-rag.git
@@ -33,22 +33,22 @@ cd kiro-local-rag
 
 ### 2. Lancer l'assistant d'installation
 
-- Windows : double-cliquez sur `installer.bat` (ou exécutez `installer.bat` dans un terminal).
-- macOS / Linux : exécutez `./installer.sh`.
+- Windows : double-cliquez sur `installer.bat` (ou lancez `installer.bat` dans un terminal).
+- macOS / Linux : lancez `./installer.sh`.
 
-L'assistant analyse le matériel, propose le profil optimal (validable avec la touche Entrée), génère `.env`, démarre les conteneurs Docker, télécharge les modèles manquants et indexe automatiquement le corpus de démonstration `donnees/exemple_demarrage/`.
+L'assistant analyse le matériel, propose un profil (Entrée pour valider), génère `.env`, démarre les conteneurs, télécharge les modèles manquants et indexe le corpus d'exemple `donnees/exemple_demarrage/`.
 
 ### 3. Brancher Kiro v4.0
 
 1. Ouvrez les réglages de Kiro v4.0.
-2. Dans le connecteur LM Studio, renseignez l'URL : `http://127.0.0.1:11435`.
-3. Choisissez le modèle `rag:exemple_demarrage` (ou `rag:tous`) et posez une question de test.
+2. Dans le connecteur LM Studio, renseignez `http://127.0.0.1:11435`.
+3. Sélectionnez `rag:exemple_demarrage` ou `rag:tous` et posez une question de test.
 
-Le guide détaillé est disponible dans [docs/guide-kiro-v4.md](./docs/guide-kiro-v4.md).
+Détails de configuration dans [docs/guide-kiro-v4.md](./docs/guide-kiro-v4.md).
 
 ## Ajouter vos propres documents
 
-Déposez vos fichiers `.md`, `.txt` ou `.pdf` dans un ou plusieurs sous-dossiers de `donnees/` :
+Placez vos fichiers `.md`, `.txt` ou `.pdf` dans des sous-dossiers de `donnees/` :
 
 ```text
 donnees/
@@ -57,16 +57,16 @@ donnees/
   documentation_projet/  -> rag:documentation_projet
 ```
 
-Puis lancez l'indexation incrémentale :
+Puis lancez l'indexation :
 
 - Windows : `indexer.bat`
 - macOS / Linux : `./indexer.sh`
 
-Vos nouveaux corpus apparaissent immédiatement dans Kiro v4.0 sous la forme `rag:<nom_du_dossier>`. Par défaut, `.gitignore` exclut tous les sous-dossiers ajoutés dans `donnees/` afin de garder vos documents strictement locaux.
+Les nouveaux corpus apparaissent dans Kiro v4.0 sous la forme `rag:<nom_du_dossier>`. Par défaut, `.gitignore` ignore tous les sous-dossiers ajoutés dans `donnees/` afin que vos documents restent locaux.
 
-## Matrice des profils matériels
+## Profils matériels
 
-L'assistant sélectionne automatiquement le profil adapté à votre machine (modifiable à tout moment en relançant `installer.bat` ou `./installer.sh` puis en tapant `p`). Tous les profils utilisent `bge-m3` pour les embeddings afin de conserver un schéma unique `vector(1024)`.
+L'assistant choisit automatiquement l'un des profils suivants (modifiable en relançant `installer.bat` ou `./installer.sh` puis en tapant `p`). Tous les profils utilisent `bge-m3` pour garder un schéma unique `vector(1024)`.
 
 | Profil | Matériel cible | Moteur Ollama | Modèle LLM | Reranking | Contexte | Latence visée |
 |---|---|---|---|---|---|---|
@@ -78,7 +78,7 @@ L'assistant sélectionne automatiquement le profil adapté à votre machine (mod
 | `gpu-8g` | NVIDIA 6 à 8 Go VRAM | Docker GPU ou natif | `qwen3:4b` / `qwen3:8b` | Désactivé | 8192 | 2 à 5 s |
 | `gpu-12g` | NVIDIA 12 Go+ VRAM | Docker GPU ou natif | `qwen3.5:9b` / `qwen3:14b` | Activé (`qwen3:1.7b`) | 8192 | 2 à 6 s |
 
-## Architecture locale
+## Architecture
 
 ```text
 Kiro v4.0 (connecteur LM Studio)
@@ -95,38 +95,36 @@ Kiro v4.0 (connecteur LM Studio)
 +-------------------------------------------------------------+
 ```
 
-En mode Ollama Docker (`ollama-cpu` ou `ollama-gpu`), aucun port `11434` n'est publié sur le poste hôte. Votre slot Ollama natif dans Kiro v4.0 reste donc toujours libre.
+En mode Ollama Docker (`ollama-cpu` ou `ollama-gpu`), le port `11434` n'est pas publié sur l'hôte : le slot Ollama de Kiro v4.0 reste disponible.
 
 ## Commandes utiles
 
 ```bash
-# Vérifier l'état de PostgreSQL, Ollama et des corpus indexés
+# État de PostgreSQL, d'Ollama et des corpus indexés
 docker compose exec rag-api kiro-local-rag statut
 
-# Poser une question rapide depuis le terminal
+# Question rapide depuis le terminal
 docker compose exec rag-api kiro-local-rag question --corpus exemple_demarrage "Quel port utilise l'API RAG ?"
 
-# Forcer la réindexation complète d'un corpus précis (avec synchronisation de donnees/)
+# Réindexation forcée d'un corpus (avec synchronisation de donnees/)
 ./indexer.sh --corpus exemple_demarrage --forcer
 # Sous Windows : indexer.bat --corpus exemple_demarrage --forcer
 
-# Arrêter les conteneurs (les données et modèles téléchargés sont conservés)
+# Arrêter les conteneurs sans supprimer les données ni les modèles
 docker compose down
 
-# Redémarrer ultérieurement
+# Redémarrer
 docker compose up -d
 ```
 
-## Documentation complémentaire
+## Documentation
 
-- [Tutoriel complet (de zéro à l'utilisation quotidienne)](./docs/tutoriel-debutant.md)
-- [Guide de branchement Kiro v4.0](./docs/guide-kiro-v4.md)
-- [Guide de dépannage (Ollama natif, WSL2, latence, PDF)](./docs/depannage.md)
+- [Installation et utilisation](./docs/tutoriel-debutant.md)
+- [Branchement sur Kiro v4.0](./docs/guide-kiro-v4.md)
+- [Dépannage](./docs/depannage.md)
 - [Organisation du dossier donnees/](./donnees/README.md)
 
-## Contribution et vérifications
-
-Pour contribuer au code Python :
+## Développement
 
 ```bash
 ruff check .
@@ -136,4 +134,4 @@ pytest -q
 
 ## Licence
 
-Distribué sous licence [MIT](./LICENSE).
+[MIT](./LICENSE)

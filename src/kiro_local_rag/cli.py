@@ -236,7 +236,7 @@ def construire_parseur() -> argparse.ArgumentParser:
     """Construit le parseur d'arguments principal de la CLI."""
     parseur = argparse.ArgumentParser(
         prog="kiro-local-rag",
-        description="RAG hybride 100 % local pour Kiro v4.0.",
+        description="RAG hybride local pour Kiro v4.0.",
     )
     sous_cmd = parseur.add_subparsers(dest="commande", required=True)
 

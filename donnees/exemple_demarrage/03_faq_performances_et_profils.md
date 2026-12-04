@@ -1,6 +1,6 @@
 # Fonctionnement de la recherche hybride et profils matériels
 
-Ce guide explique comment `kiro-local-rag` combine précision de recherche et temps de réponse fluide sur tous types de postes.
+`kiro-local-rag` associe recherche vectorielle et recherche plein texte, avec un profil matériel choisi automatiquement selon les ressources du poste.
 
 ## Recherche hybride RRF (vecteurs et mots-clés français)
 
@@ -26,6 +26,6 @@ L'assistant d'installation analyse le matériel local et sélectionne automatiqu
 
 Une fois `rag:exemple_demarrage` sélectionné dans Kiro v4.0, vous pouvez poser ces questions pour vérifier le sourçage :
 
-- « Quel port est utilisé par l'API RAG pour Kiro v4.0 et pourquoi cela n'entre pas en conflit avec Ollama ? »
-- « Comment sont gérés les PDF scannés et les fichiers supprimés lors d'une réindexation ? »
-- « Quels sont les poids utilisés dans la fusion RRF et quel profil matériel convient à un PC avec 16 Go de RAM sans GPU ? »
+- "Quel port est utilisé par l'API RAG pour Kiro v4.0 et pourquoi cela n'entre pas en conflit avec Ollama ?"
+- "Comment sont gérés les PDF scannés et les fichiers supprimés lors d'une réindexation ?"
+- "Quels sont les poids utilisés dans la fusion RRF et quel profil matériel convient à un PC avec 16 Go de RAM sans GPU ?"

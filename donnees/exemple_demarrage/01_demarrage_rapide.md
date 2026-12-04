@@ -1,14 +1,14 @@
 # Démarrage rapide avec kiro-local-rag
 
-Ce document de démonstration permet de vérifier en quelques secondes que l'indexation locale et la connexion à Kiro v4.0 fonctionnent correctement.
+Ce document de démonstration sert à vérifier que l'indexation locale et la connexion à Kiro v4.0 fonctionnent.
 
 ## Architecture locale et ports utilisés
 
-`kiro-local-rag` repose sur trois composants isolés dans Docker et exposés uniquement sur la machine locale (`127.0.0.1`) :
+`kiro-local-rag` tourne dans Docker et n'écoute que sur la machine locale (`127.0.0.1`) :
 
-- API RAG compatible OpenAI : `http://127.0.0.1:11435` (à renseigner dans le connecteur LM Studio de Kiro v4.0).
-- Base vectorielle PostgreSQL 16 avec pgvector : `127.0.0.1:5433` (port dédié pour éviter tout conflit avec un PostgreSQL local sur `5432`).
-- Moteur Ollama : soit votre serveur Ollama déjà installé sur le poste (`http://host.docker.internal:11434`), soit un conteneur Ollama privé sur le réseau interne Docker sans publier le port `11434` sur l'hôte.
+- l'API RAG compatible OpenAI sur `http://127.0.0.1:11435`, à déclarer dans le connecteur LM Studio de Kiro v4.0 ;
+- PostgreSQL 16 avec pgvector sur `127.0.0.1:5433`, pour ne pas entrer en conflit avec un PostgreSQL déjà présent sur `5432` ;
+- Ollama, soit via le serveur déjà installé sur le poste (`http://host.docker.internal:11434`), soit via un conteneur interne Docker qui ne publie pas le port `11434` sur l'hôte.
 
 Le slot Ollama natif de Kiro sur `http://127.0.0.1:11434` reste donc entièrement libre et utilisable en parallèle.
 

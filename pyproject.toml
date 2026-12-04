@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "kiro-local-rag"
 version = "0.1.0"
-description = "RAG hybride 100 % local et clé en main pour Kiro v4.0"
+description = "RAG hybride local pour Kiro v4.0"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.12"

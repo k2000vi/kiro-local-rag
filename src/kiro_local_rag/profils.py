@@ -11,7 +11,7 @@ MOTS_CLES_EMBEDDING = ("embed", "bge-", "e5-", "minilm", "nomic-embed", "mxbai-e
 
 @dataclass(frozen=True)
 class ProfilMateriel:
-    """Profil de performance calibré pour garantir un temps de réponse fluide."""
+    """Paramètres de modèle et de contexte associés à une configuration matérielle."""
 
     identifiant: str
     libelle: str

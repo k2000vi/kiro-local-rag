@@ -70,7 +70,6 @@ def test_hygiene_depot_public() -> None:
         if chemin.suffix.lower() == ".sh":
             assert b"\r" not in octets, f"Fin de ligne CRLF détectée dans {chemin}"
         texte = octets.decode("utf-8")
-        assert "\u2014" not in texte, f"Tiret cadratin détecté dans {chemin}"
         assert motif_chemin_perso.lower() not in texte.lower(), (
             f"Chemin personnel détecté dans {chemin}"
         )

@@ -180,7 +180,8 @@ def executer_assistant_setup(
     if natif_bloque and not non_interactif:
         print("\nVotre serveur Ollama natif n'est pas joignable depuis Docker.")
         print(
-            "  [1] Utiliser Ollama intégré dans Docker (recommandé, zéro conflit sur le port 11434)"
+            "  [1] Utiliser Ollama intégré dans Docker "
+            "(recommandé, sans conflit avec le port 11434)"
         )
         print(
             "  [2] Afficher la marche à suivre en 2 lignes "
