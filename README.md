@@ -4,6 +4,14 @@ RAG hybride local et conteneurisé pour Kiro v4.0.
 
 Le projet indexe des dossiers de documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgvector et expose une API compatible OpenAI sur `http://127.0.0.1:11435`. Cette adresse se configure dans le connecteur LM Studio de Kiro v4.0, sans modifier Kiro et sans occuper le port Ollama `11434`.
 
+## À propos de Kiro
+
+`kiro-local-rag` est un projet communautaire indépendant conçu pour fonctionner avec Kiro v4.0, développé par Renaud Dékode. Ce dépôt ne contient aucun fichier de Kiro et ne modifie pas son code source.
+
+- Télécharger Kiro et consulter ses conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
+- Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
+- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudVaroqueaux
+
 ## Fonctionnement
 
 - Tout tourne dans Docker : pas besoin d'installer Python, `uv` ou `make` sur le poste.
@@ -131,14 +139,6 @@ ruff check .
 ruff format --check .
 pytest -q
 ```
-
-## À propos de Kiro
-
-`kiro-local-rag` est un projet communautaire indépendant conçu pour fonctionner avec Kiro v4.0, développé par Renaud Dékode. Ce dépôt ne contient aucun fichier de Kiro et ne modifie pas son code source.
-
-- Télécharger Kiro et consulter ses conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
-- Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
-- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudVaroqueaux
 
 ## Licence
 
