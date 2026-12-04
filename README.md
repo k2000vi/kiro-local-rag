@@ -132,6 +132,14 @@ ruff format --check .
 pytest -q
 ```
 
+## À propos de Kiro
+
+`kiro-local-rag` est un projet communautaire indépendant conçu pour fonctionner avec Kiro v4.0, développé par Renaud Dékode. Ce dépôt ne contient aucun fichier de Kiro et ne modifie pas son code source.
+
+- Télécharger Kiro et consulter ses conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
+- Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
+- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudVaroqueaux
+
 ## Licence
 
 [MIT](./LICENSE)
