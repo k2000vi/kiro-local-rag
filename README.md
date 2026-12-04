@@ -10,7 +10,7 @@ Le projet indexe des dossiers de documents locaux (`.md`, `.txt`, `.pdf`) dans P
 
 - Télécharger Kiro et consulter ses conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
 - Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
-- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudVaroqueaux
+- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudDekode
 
 ## Fonctionnement
 
