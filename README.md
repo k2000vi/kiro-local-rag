@@ -12,12 +12,15 @@ Le projet indexe des dossiers de documents locaux (`.md`, `.txt`, `.pdf`) dans P
 - Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
 - Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudDekode
 
+![Aperçu de kiro-local-rag dans Kiro v4.0 avec ouverture directe d'une source Markdown surlignée](./docs/images/demo-kiro-v4.png)
+
 ## Fonctionnement
 
 - Tout tourne dans Docker : pas besoin d'installer Python, `uv` ou `make` sur le poste.
 - Un assistant détecte le matériel (CPU, RAM, GPU NVIDIA ou Apple Silicon) ainsi qu'un éventuel serveur Ollama déjà lancé, puis génère un fichier `.env` adapté avec un mot de passe PostgreSQL aléatoire.
 - La recherche combine vecteurs `bge-m3` (1024 dimensions, index HNSW) et plein texte français sans accents via fusion RRF, avec reranking optionnel sur GPU ou Apple Silicon.
 - Chaque dossier `donnees/<nom_corpus>/` apparaît dans Kiro comme modèle `rag:<nom_corpus>`, avec `rag:tous` pour interroger l'ensemble des corpus.
+- Les citations affichées sous `Sources consultées` sont cliquables : elles ouvrent directement le document local dans le navigateur (Markdown mis en page avec la section surlignée, ou PDF ouvert à la bonne page).
 - L'indexation est incrémentale (empreinte SHA-256) : seuls les fichiers ajoutés ou modifiés sont traités, et les fichiers supprimés sont retirés de la base.
 - Tous les ports publiés restent limités à `127.0.0.1`.
 

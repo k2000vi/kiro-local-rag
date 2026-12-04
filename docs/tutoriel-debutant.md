@@ -95,7 +95,7 @@ URL à renseigner dans Kiro v4.0 (connecteur LM Studio) : http://127.0.0.1:11435
 5. Actualisez la liste des modèles, choisissez `rag:exemple_demarrage` et testez avec :
    `"Quel port est utilisé par l'API RAG pour Kiro v4.0 et pourquoi cela n'entre pas en conflit avec Ollama ?"`
 
-La réponse s'affiche en streaming et se termine par le bloc `Sources consultées` (`01_demarrage_rapide.md:5`). Pour le détail des endpoints Kiro v4.0, voir [docs/guide-kiro-v4.md](./guide-kiro-v4.md).
+La réponse s'affiche en streaming et se termine par le bloc `Sources consultées` (`01_demarrage_rapide.md:5`). Chaque citation est cliquable : un clic ouvre le document local dans un nouvel onglet (Markdown mis en page avec la section surlignée, ou PDF ouvert directement à la bonne page). Vous pouvez aussi importer les 5 prompts prêts à l'emploi du dossier `prompts-kiro/` depuis le gestionnaire de prompts de Kiro v4.0. Pour le détail des endpoints Kiro v4.0, voir [docs/guide-kiro-v4.md](./guide-kiro-v4.md).
 
 ## 5. Indexer vos propres documents
 
