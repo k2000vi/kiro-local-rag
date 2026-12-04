@@ -385,9 +385,10 @@ def test_consulter_source_html_brut_pdf_et_securite(tmp_path: Path) -> None:
     dossier_corpus = tmp_path / "demo" / "sous_dossier"
     dossier_corpus.mkdir(parents=True)
     (dossier_corpus / "note.md").write_text(
-        "# Titre\nLigne 2\n<script>alert(1)</script>\n",
+        "# Titre\n\n## Section\n\n<script>alert(1)</script>\n",
         encoding="utf-8",
     )
+    (tmp_path / "demo" / "notes.txt").write_text("Ligne 1\nLigne 2\n", encoding="utf-8")
     (tmp_path / "demo" / "manuel.pdf").write_bytes(b"%PDF-1.4\n%test\n")
     (tmp_path / "demo" / "secret.py").write_text("SECRET = 'x'\n", encoding="utf-8")
     (tmp_path / ".env").write_text("RAG_PG_PASSWORD=secret\n", encoding="utf-8")
@@ -395,22 +396,33 @@ def test_consulter_source_html_brut_pdf_et_securite(tmp_path: Path) -> None:
     cfg = ParametresRAG(_env_file=None, RAG_PG_PASSWORD="pwd", RAG_DATA_DIR=str(tmp_path))
     client = TestClient(creer_application(cfg))
 
-    # Consultation HTML d'un .md : lignes numérotées + échappement anti-XSS + CSP stricte
+    # Consultation HTML document (par défaut pour .md) : titres, ancres L<n>, anti-XSS, CSP
     r_html = client.get("/sources/demo/sous_dossier/note.md")
     assert r_html.status_code == 200
     assert r_html.headers["content-type"].startswith("text/html")
     assert r_html.headers["x-content-type-options"] == "nosniff"
     assert "default-src 'none'" in r_html.headers["content-security-policy"]
-    assert '<tr id="L1">' in r_html.text
-    assert '<tr id="L3">' in r_html.text
-    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in r_html.text
+    assert '<h1 id="L1">Titre</h1>' in r_html.text
+    assert '<h2 id="L3">Section</h2>' in r_html.text
+    assert '<p id="L5">&lt;script&gt;alert(1)&lt;/script&gt;</p>' in r_html.text
     assert "<script>alert(1)</script>" not in r_html.text
+    assert 'href="?vue=lignes"' in r_html.text
+
+    # Bascule vue lignes (?vue=lignes) sur .md et vue lignes par défaut sur .txt
+    r_lignes = client.get("/sources/demo/sous_dossier/note.md?vue=lignes")
+    assert r_lignes.status_code == 200
+    assert '<tr id="L1">' in r_lignes.text
+    assert 'href="?vue=doc"' in r_lignes.text
+
+    r_txt = client.get("/sources/demo/notes.txt")
+    assert r_txt.status_code == 200
+    assert '<tr id="L2">' in r_txt.text
 
     # Consultation texte brut (?brut=1)
     r_brut = client.get("/sources/demo/sous_dossier/note.md?brut=1")
     assert r_brut.status_code == 200
     assert r_brut.headers["content-type"].startswith("text/plain")
-    assert "# Titre\nLigne 2" in r_brut.text
+    assert "# Titre\n\n## Section" in r_brut.text
 
     # Consultation PDF inline
     r_pdf = client.get("/sources/demo/manuel.pdf")

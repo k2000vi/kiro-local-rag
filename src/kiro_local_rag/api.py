@@ -7,7 +7,6 @@ connecteur LM Studio sans modifier Kiro ni toucher au port Ollama `11434`.
 
 from __future__ import annotations
 
-import html
 import json
 import time
 import uuid
@@ -31,11 +30,13 @@ from kiro_local_rag.db import (
 from kiro_local_rag.extracteurs import EXTENSIONS_SUPPORTEES
 from kiro_local_rag.ingest import DOSSIERS_IGNORES
 from kiro_local_rag.ollama_client import ClientOllama, ErreurOllama
+from kiro_local_rag.rendu_source import rendre_page_source_lignes, rendre_page_source_markdown
 from kiro_local_rag.retriever import formater_pied_sources, poser_question, poser_question_stream
 
 PREFIXE_MODELE_RAG = "rag:"
 MARQUEUR_SOURCES = "\n\n---\n**Sources consultées :**"
 HOTES_LOCAUX_AUTORISES = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
+EXTENSIONS_MARKDOWN = frozenset({".md", ".markdown"})
 
 
 class MessageOpenAI(BaseModel):
@@ -200,58 +201,6 @@ def resoudre_fichier_source(
     return cible
 
 
-def rendre_source_texte_html(nom_corpus: str, chemin_relatif: str, contenu: str) -> str:
-    """Rend une page HTML locale numérotée ligne par ligne avec surlignage sur `#L<n>`."""
-    titre_html = html.escape(f"{nom_corpus}/{chemin_relatif}", quote=True)
-    lignes = contenu.splitlines() or [""]
-    rangees = [
-        (
-            f'<tr id="L{num}">'
-            f'<td class="num"><a href="#L{num}">{num}</a></td>'
-            f'<td class="code">{html.escape(texte, quote=False)}</td>'
-            "</tr>"
-        )
-        for num, texte in enumerate(lignes, start=1)
-    ]
-    corps_table = "\n".join(rangees)
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="fr">\n'
-        "<head>\n"
-        '<meta charset="utf-8">\n'
-        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-        f"<title>{titre_html} - kiro-local-rag</title>\n"
-        "<style>\n"
-        ":root { color-scheme: light dark; }\n"
-        "body { margin: 0; font-family: system-ui, -apple-system, sans-serif; "
-        "line-height: 1.5; background: Canvas; color: CanvasText; }\n"
-        "header { position: sticky; top: 0; display: flex; justify-content: space-between; "
-        "align-items: center; gap: 1rem; padding: 0.75rem 1.25rem; "
-        "border-bottom: 1px solid rgba(128,128,128,0.28); background: Canvas; }\n"
-        "header h1 { margin: 0; font-size: 0.95rem; font-weight: 600; word-break: break-all; }\n"
-        "header a { font-size: 0.85rem; color: LinkText; text-decoration: none; "
-        "white-space: nowrap; }\n"
-        "header a:hover { text-decoration: underline; }\n"
-        "main { padding: 0.75rem 0 2rem; overflow-x: auto; }\n"
-        "table { width: 100%; border-collapse: collapse; "
-        "font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.9rem; }\n"
-        "tr { scroll-margin-top: 4rem; }\n"
-        "tr:target { background: rgba(245, 158, 11, 0.28); }\n"
-        "td.num { width: 3.5rem; padding: 0.05rem 0.75rem; text-align: right; "
-        "user-select: none; opacity: 0.6; vertical-align: top; }\n"
-        "td.num a { color: inherit; text-decoration: none; }\n"
-        "td.code { padding: 0.05rem 1rem 0.05rem 0.5rem; white-space: pre-wrap; "
-        "word-break: break-word; }\n"
-        "</style>\n"
-        "</head>\n"
-        "<body>\n"
-        f'<header><h1>{titre_html}</h1><a href="?brut=1">Texte brut</a></header>\n'
-        f"<main><table><tbody>\n{corps_table}\n</tbody></table></main>\n"
-        "</body>\n"
-        "</html>\n"
-    )
-
-
 def _creer_client_ollama(cfg: ParametresRAG) -> ClientOllama:
     """Construit un `ClientOllama` aligné sur la configuration active."""
     return ClientOllama(
@@ -361,6 +310,7 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
         nom_corpus: str,
         chemin_relatif: str,
         brut: bool = False,
+        vue: str | None = None,
     ) -> FileResponse | HTMLResponse | PlainTextResponse:
         """Ouvre un document source local (.md, .txt, .pdf) depuis un lien de citation Kiro."""
         try:
@@ -374,7 +324,8 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
             "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store",
         }
-        if cible.suffix.lower() == ".pdf":
+        suffixe = cible.suffix.lower()
+        if suffixe == ".pdf":
             return FileResponse(
                 path=cible,
                 filename=cible.name,
@@ -397,7 +348,16 @@ def creer_application(parametres: ParametresRAG | None = None) -> FastAPI:
                 headers=entetes_base,
             )
 
-        page_html = rendre_source_texte_html(nom_corpus, chemin_relatif, contenu)
+        est_markdown = suffixe in EXTENSIONS_MARKDOWN
+        if est_markdown and vue != "lignes":
+            page_html = rendre_page_source_markdown(nom_corpus, chemin_relatif, contenu)
+        else:
+            page_html = rendre_page_source_lignes(
+                nom_corpus,
+                chemin_relatif,
+                contenu,
+                est_markdown=est_markdown,
+            )
         return HTMLResponse(
             content=page_html,
             headers={
