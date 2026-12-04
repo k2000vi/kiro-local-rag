@@ -50,12 +50,13 @@ Endpoints pris en charge pour Kiro v4.0 :
 
 ## 4. Importer les prompts RAG dans Kiro v4.0
 
-Le dossier `prompts-kiro/` fournit quatre fichiers JSON compatibles avec le gestionnaire de prompts de Kiro v4.0 :
+Le dossier `prompts-kiro/` fournit cinq fichiers JSON compatibles avec le gestionnaire de prompts de Kiro v4.0 :
 
 - `prompt-rag-test-demarrage.json` : vérifie rapidement la connexion et le sourçage sur `rag:exemple_demarrage`.
 - `prompt-rag-synthese.json` : génère une synthèse structurée à partir d'un corpus en signalant les points absents des sources.
 - `prompt-rag-procedure.json` : extrait une procédure étape par étape avec les commandes ou réglages exacts.
 - `prompt-rag-comparaison.json` : compare deux options sous forme de tableau à partir des documents indexés.
+- `prompt-rag-canvas-document.json` : ouvre directement le Canvas de Kiro v4.0 (`<canvas-doc>`) avec un document Markdown sourcé sur lequel travailler ensemble.
 
 Pour les ajouter dans Kiro v4.0, ouvrez la gestion des prompts, cliquez sur `Importer`, puis sélectionnez les fichiers souhaités dans `prompts-kiro/`.
 

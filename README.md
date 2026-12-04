@@ -52,7 +52,7 @@ L'assistant analyse le matériel, propose un profil (Entrée pour valider), gén
 2. Dans le connecteur LM Studio, renseignez `http://127.0.0.1:11435`.
 3. Sélectionnez `rag:exemple_demarrage` ou `rag:tous` et posez une question de test.
 
-Le dossier `prompts-kiro/` contient quatre prompts JSON prêts à importer directement dans le gestionnaire de prompts de Kiro v4.0 (test de démarrage, synthèse documentaire, extraction de procédure, comparaison). Détails de configuration dans [docs/guide-kiro-v4.md](./docs/guide-kiro-v4.md).
+Le dossier `prompts-kiro/` contient cinq prompts JSON prêts à importer directement dans le gestionnaire de prompts de Kiro v4.0 (test de démarrage, synthèse documentaire, extraction de procédure, comparaison et création d'un document collaboratif dans le Canvas). Détails de configuration dans [docs/guide-kiro-v4.md](./docs/guide-kiro-v4.md).
 
 ## Ajouter vos propres documents
 

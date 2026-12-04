@@ -1,0 +1,5 @@
+{
+  "_minou_prompt": true,
+  "nom": "RAG - Document collaboratif dans le Canvas",
+  "contenu": "Crée dans le Canvas de Kiro un document de travail structuré en Markdown sur le sujet suivant : [SUJET].\n\nAppuie-toi uniquement sur les documents du corpus pour le contenu et signale explicitement les points éventuels qui manquent dans les sources.\n\nPour ouvrir le Canvas de Kiro, encadre le document complet avec exactement ces balises (sans bloc de code autour) :\n<canvas-doc title=\"Document de travail\">\ncontenu complet en Markdown\n</canvas-doc>\n\nÉcris une courte phrase avant la balise pour annoncer le plan, puis une courte phrase après la balise fermante pour proposer sur quelle section travailler ensemble ensuite."
+}

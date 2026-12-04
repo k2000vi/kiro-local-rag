@@ -104,7 +104,7 @@ def test_prompts_kiro_json_valides() -> None:
     assert dossier_prompts.is_dir()
 
     fichiers = sorted(dossier_prompts.glob("*.json"))
-    assert len(fichiers) >= 4
+    assert len(fichiers) >= 5
 
     noms_vus: set[str] = set()
     for fichier in fichiers:
