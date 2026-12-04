@@ -16,6 +16,10 @@ Ce guide accompagne pas à pas une première installation de `kiro-local-rag`, y
 
 1. Sur la page GitHub du dépôt `k2000vi/kiro-local-rag`, cliquez sur le bouton vert `Code` puis sur `Download ZIP`.
 2. Décompressez l'archive dans un dossier simple sans caractères spéciaux (par exemple dans vos documents ou dans un dossier `Projets/kiro-local-rag`).
+3. Sur macOS ou Linux, si un message `Permission denied` apparaît au lancement d'un script après décompression ZIP, rendez les scripts exécutables une seule fois avec :
+   ```bash
+   chmod +x installer.sh indexer.sh scripts/detect_host.sh
+   ```
 
 ### Méthode avec Git
 

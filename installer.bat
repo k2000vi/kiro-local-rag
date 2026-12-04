@@ -108,6 +108,11 @@ if errorlevel 1 (
 if exist "donnees" (
     docker compose exec -T -u 0 rag-api sh -c "rm -rf /app/donnees/* /app/donnees/.[!.]* /app/donnees/..?* 2>/dev/null || true"
     docker compose cp "donnees/." rag-api:/app/donnees >nul
+    if errorlevel 1 (
+        echo [Erreur] Impossible de synchroniser le dossier donnees\ vers le conteneur.
+        if "%INTERACTIF%"=="1" pause
+        exit /b 1
+    )
     docker compose exec -T -u 0 rag-api chown -R appuser:appuser /app/donnees
 )
 docker compose exec -T rag-api kiro-local-rag indexer
