@@ -7,7 +7,7 @@ name = "kiro-local-rag"
 version = "0.1.0"
 description = "RAG hybride local pour Kiro v4.0"
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0,<1.0.0",

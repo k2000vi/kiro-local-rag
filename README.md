@@ -1,7 +1,7 @@
 # kiro-local-rag
 
 [![CI](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml)
-[![Licence MIT](https://img.shields.io/badge/licence-MIT-green)](./LICENSE)
+[![Licence PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm_Noncommercial_1.0.0-orange)](./LICENSE)
 
 RAG hybride local et conteneurisé pour Kiro v4.0.
 
@@ -148,4 +148,6 @@ pytest -q
 
 ## Licence
 
-[MIT](./LICENSE)
+`kiro-local-rag` (Copyright 2026 `k2000vi`) est distribué sous licence [PolyForm Noncommercial 1.0.0](./LICENSE) : utilisation, modification et partage gratuits pour tout usage non commercial (personnel, communautaire, éducatif ou associatif), sans utilisation commerciale ni revente.
+
+Kiro v4.0 est un logiciel tiers développé par Renaud Dékode et reste régi par ses propres conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
