@@ -1,5 +1,8 @@
 # kiro-local-rag
 
+[![CI](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-green)](./LICENSE)
+
 RAG hybride local et conteneurisé pour Kiro v4.0.
 
 Le projet indexe des dossiers de documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgvector et expose une API compatible OpenAI sur `http://127.0.0.1:11435`. Cette adresse se configure dans le connecteur LM Studio de Kiro v4.0, sans modifier Kiro et sans occuper le port Ollama `11434`.

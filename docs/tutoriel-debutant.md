@@ -68,7 +68,7 @@ Validation [Entrée / p / q pour annuler] :
 
 ### Questions possibles pendant l'étape 3
 
-Si un serveur Ollama tourne déjà sur le poste mais refuse les connexions depuis Docker, l'assistant propose deux options : tapez `1` (ou Entrée) pour lancer Ollama dans Docker sans modifier votre poste, ou `2` pour afficher les commandes permettant de partager votre Ollama natif avec Docker.
+Si un serveur Ollama tourne déjà sur le poste mais refuse les connexions depuis Docker, l'assistant propose deux options : tapez `1` (ou Entrée) pour lancer Ollama dans Docker sans modifier votre poste, ou `2` pour afficher les commandes nécessaires au partage de votre Ollama natif avec Docker.
 
 Pour le profil matériel, appuyez sur Entrée pour valider la proposition, ou tapez `p` pour en sélectionner un autre dans la liste. En mode Ollama natif, si des modèles de génération sont déjà présents, vous pouvez en réutiliser un directement au lieu d'en télécharger un nouveau.
 

@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  qualite:
+    name: Lint, tests et validation Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Installer les dépendances de développement
+        run: |
+          uv venv
+          uv pip install -e ".[dev]"
+      - name: Ruff (lint et format)
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+      - name: Tests unitaires et hygiène
+        run: .venv/bin/pytest -q
+      - name: Valider la configuration Docker Compose
+        env:
+          RAG_PG_PASSWORD: ci-validation-local
+        run: |
+          docker compose --env-file .env.example config --quiet
+          docker compose --env-file .env.example --profile ollama-cpu config --quiet
+          docker compose --env-file .env.example --profile ollama-gpu config --quiet
