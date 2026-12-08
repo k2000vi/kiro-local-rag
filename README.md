@@ -3,9 +3,17 @@
 [![CI](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/k2000vi/kiro-local-rag/actions/workflows/ci.yml)
 [![Licence PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/licence-PolyForm_Noncommercial_1.0.0-orange)](./LICENSE)
 
-RAG hybride local et conteneurisé pour [Kiro v4.0](https://www.renaud-dekode.fr/c/kiro) (projet communautaire indépendant, sans modification de Kiro).
+RAG hybride local et conteneurisé pour Kiro v4.0.
 
 Le service indexe des documents locaux (`.md`, `.txt`, `.pdf`) dans PostgreSQL avec pgvector et expose une API compatible OpenAI sur `http://127.0.0.1:11435`. Cette adresse se configure dans le connecteur LM Studio de Kiro v4.0 pour laisser le port Ollama `11434` libre.
+
+## À propos de Kiro
+
+`kiro-local-rag` est un projet communautaire indépendant conçu pour fonctionner avec Kiro v4.0, développé par Renaud Dékode. Ce dépôt ne contient aucun fichier de Kiro et ne modifie pas son code source.
+
+- Télécharger Kiro et consulter ses conditions d'utilisation : https://www.renaud-dekode.fr/c/kiro
+- Présentation vidéo de Kiro v4 : https://www.youtube.com/watch?v=68tfSHwHSkk
+- Chaîne YouTube de Renaud Dékode : https://www.youtube.com/@RenaudDekode
 
 ![Aperçu de kiro-local-rag dans Kiro v4.0](./docs/images/demo-kiro-v4.png)
 
